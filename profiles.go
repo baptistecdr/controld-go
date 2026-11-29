@@ -11,6 +11,31 @@ type Profile struct {
 	PK      string   `json:"PK"`
 	Updated UnixTime `json:"updated"`
 	Name    string   `json:"name"`
+	// Details is nil when the API doesn't return it, e.g. for the profile
+	// embedded in a Device.
+	Details *ProfileDetails `json:"profile,omitempty"`
+}
+
+// ProfileDetails holds the settings returned along with a profile.
+type ProfileDetails struct {
+	Options ProfileOptions `json:"opt"`
+}
+
+// ProfileOptions holds the options set on a profile. Options disabled with
+// UpdateProfilesOption are not returned by the API.
+type ProfileOptions struct {
+	Count int                  `json:"count"`
+	Data  []ProfileOptionValue `json:"data"`
+}
+
+// ProfileOptionValue is the current value of an option set on a profile. See
+// ListProfilesOptions for the available options.
+type ProfileOptionValue struct {
+	PK string `json:"PK"`
+	// Value is decoded as a float64 when the API returns a number, even if the
+	// option was set with a string. It isn't always an integer, e.g. 0.7 for
+	// ai_malware.
+	Value any `json:"value"`
 }
 
 type ListProfilesBody struct {

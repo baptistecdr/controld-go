@@ -68,6 +68,79 @@ func TestListProfiles(t *testing.T) {
 			PK:      "PK",
 			Updated: UnixTime{time.Unix(1711223675, 0).UTC()},
 			Name:    "Default",
+			Details: &ProfileDetails{Options: ProfileOptions{Data: []ProfileOptionValue{}}},
+		},
+	}
+	if assert.NoError(t, err) {
+		assert.Equal(t, want, actual)
+	}
+}
+
+func TestListProfilesWithOptions(t *testing.T) {
+	setup()
+	defer teardown()
+
+	handler := func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, http.MethodGet, r.Method, "Expected method 'GET', got %s", r.Method)
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `
+			{
+			  "body": {
+				"profiles": [
+				  {
+					"PK": "PK",
+					"updated": 1711223675,
+					"name": "Default",
+					"profile": {
+					  "opt": {
+						"count": 4,
+						"data": [
+						  {
+							"PK": "block_rfc1918",
+							"value": 1
+						  },
+						  {
+							"PK": "ttl_blck",
+							"value": 30
+						  },
+						  {
+							"PK": "ai_malware",
+							"value": 0.7
+						  },
+						  {
+							"PK": "b_resp",
+							"value": 3
+						  }
+						]
+					  },
+					  "da": []
+					}
+				  }
+				]
+			  },
+			  "success": true
+			}
+		`)
+	}
+	mux.HandleFunc("/profiles", handler)
+	actual, err := client.ListProfiles(context.Background())
+
+	want := []Profile{
+		{
+			PK:      "PK",
+			Updated: UnixTime{time.Unix(1711223675, 0).UTC()},
+			Name:    "Default",
+			Details: &ProfileDetails{
+				Options: ProfileOptions{
+					Count: 4,
+					Data: []ProfileOptionValue{
+						{PK: "block_rfc1918", Value: float64(1)},
+						{PK: "ttl_blck", Value: float64(30)},
+						{PK: "ai_malware", Value: 0.7},
+						{PK: "b_resp", Value: float64(3)},
+					},
+				},
+			},
 		},
 	}
 	if assert.NoError(t, err) {
@@ -133,6 +206,7 @@ func TestCreateProfile(t *testing.T) {
 			PK:      "PK",
 			Updated: UnixTime{time.Unix(1731247714, 0).UTC()},
 			Name:    "New Profile",
+			Details: &ProfileDetails{Options: ProfileOptions{Data: []ProfileOptionValue{}}},
 		},
 	}
 	if assert.NoError(t, err) {
@@ -203,6 +277,7 @@ func TestUpdateProfile(t *testing.T) {
 			PK:      "PK",
 			Updated: UnixTime{time.Unix(1731247714, 0).UTC()},
 			Name:    "New Profile Name",
+			Details: &ProfileDetails{Options: ProfileOptions{Data: []ProfileOptionValue{}}},
 		},
 	}
 	if assert.NoError(t, err) {
