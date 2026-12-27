@@ -271,7 +271,9 @@ func (api *API) makeRequestWithAuthTypeAndHeadersComplete(ctx context.Context, m
 // *http.Response, or an error if one occurred. The caller is responsible for
 // closing the response body.
 func (api *API) request(ctx context.Context, method, uri string, reqBody io.Reader, headers http.Header) (*http.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, method, api.BaseURL+uri, reqBody)
+	// uri always starts with a slash. A trailing one in BaseURL would produce
+	// "//", which the API rejects on some endpoints (e.g. DELETE /devices).
+	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(api.BaseURL, "/")+uri, reqBody)
 	if err != nil {
 		return nil, fmt.Errorf("HTTP request creation failed: %w", err)
 	}
