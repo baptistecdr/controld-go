@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 var (
@@ -94,7 +95,7 @@ func TestRequestURLHasNoDoubleSlash(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			var got string
 			api, err := New("token", tt.opts...)
-			assert.NoError(t, err)
+			require.NoError(t, err)
 			api.httpClient = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 				got = r.URL.String()
 				return &http.Response{
@@ -105,7 +106,7 @@ func TestRequestURLHasNoDoubleSlash(t *testing.T) {
 			})}
 
 			_, err = api.DeleteDevice(context.Background(), DeleteDeviceParams{DeviceID: "abc"})
-			assert.NoError(t, err)
+			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
 		})
 	}
