@@ -2,11 +2,14 @@ package controld
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 var (
@@ -71,5 +74,40 @@ func TestServerErrorRetriesExhaustedKeepsTypedError(t *testing.T) {
 		assert.ErrorAs(t, err, &serviceErr, "errors.As must reach the typed error once retries are exhausted")
 		assert.Equal(t, "received service unavailable response (HTTP 503), please try again later", err.Error(),
 			"the message must stay byte-identical for callers matching on text")
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestRequestURLHasNoDoubleSlash(t *testing.T) {
+	tests := map[string]struct {
+		opts []Option
+		want string
+	}{
+		"default base URL":        {nil, "https://api.controld.com/devices/abc"},
+		"without trailing slash":  {[]Option{BaseURL("https://example.test")}, "https://example.test/devices/abc"},
+		"with trailing slash":     {[]Option{BaseURL("https://example.test/")}, "https://example.test/devices/abc"},
+		"with path and separator": {[]Option{BaseURL("https://example.test/v1/")}, "https://example.test/v1/devices/abc"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			var got string
+			api, err := New("token", tt.opts...)
+			require.NoError(t, err)
+			api.httpClient = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				got = r.URL.String()
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Header:     make(http.Header),
+					Body:       io.NopCloser(strings.NewReader(`{"body":[],"success":true}`)),
+				}, nil
+			})}
+
+			_, err = api.DeleteDevice(context.Background(), DeleteDeviceParams{DeviceID: "abc"})
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+		})
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"io"
 	"net"
 	"net/http"
 	"testing"
@@ -254,6 +255,9 @@ func TestDeleteDevice(t *testing.T) {
 	defer teardown()
 	handler := func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "DELETE", r.Method, "Expected method 'DELETE', got %s", r.Method)
+		body, err := io.ReadAll(r.Body)
+		assert.NoError(t, err)
+		assert.Empty(t, body, "The device is identified by the path only")
 		w.Header().Set("Content-Type", "application/json")
 		fmt.Fprintf(w, `{
 		  "body": [],
