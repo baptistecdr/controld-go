@@ -272,7 +272,7 @@ type UpdateDeviceResponse struct {
 }
 
 type DeleteDeviceParams struct {
-	DeviceID string `json:"device-id"`
+	DeviceID string `json:"-"`
 }
 
 type DeleteDeviceResponse struct {
@@ -355,7 +355,7 @@ func (api *API) DeleteDevice(ctx context.Context, params DeleteDeviceParams) ([]
 	baseURL := fmt.Sprintf("/devices/%s", params.DeviceID)
 	uri := buildURI(baseURL, nil)
 
-	res, err := api.makeRequestContext(ctx, http.MethodDelete, uri, params)
+	res, err := api.makeRequestContext(ctx, http.MethodDelete, uri, nil)
 	if err != nil {
 		return []any{}, fmt.Errorf("%s: %w", errMakeRequestError, err)
 	}
